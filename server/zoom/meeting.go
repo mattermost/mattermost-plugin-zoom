@@ -90,8 +90,8 @@ type CreateMeetingRequest struct {
 	Duration       int         `json:"duration,omitempty"`
 	ScheduleFor    string      `json:"schedule_for,omitempty"`
 	Timezone       string      `json:"timezone,omitempty"`
-	Password       string      `json:"password"`
-	Agenda         string      `json:"agenda"`
+	Password       string      `json:"password,omitempty"`
+	Agenda         string      `json:"agenda,omitempty"`
 	TrackingFields []struct {
 		Field string `json:"field"`
 		Value string `json:"value"`
@@ -105,6 +105,7 @@ type CreateMeetingRequest struct {
 		EndTimes       int    `json:"end_times,omitempty"`
 		EndDateTime    int    `json:"end_date_time,omitempty"`
 	} `json:"recurrence,omitempty"`
+	// Any settings sent here override the host's and account's Zoom defaults (e.g. waiting room), so omit them unless set.
 	Settings struct {
 		HostVideo             bool     `json:"host_video"`
 		ParticipantVideo      bool     `json:"participant_video"`
@@ -136,5 +137,5 @@ type CreateMeetingRequest struct {
 		AuthenticationOption         string `json:"authentication_option"`
 		AuthenticationDomains        string `json:"authentication_domains"`
 		AuthenticationName           string `json:"authentication_name"`
-	} `json:"settings,omitempty"`
+	} `json:"settings,omitzero"`
 }
