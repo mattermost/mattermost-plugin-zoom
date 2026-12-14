@@ -47,17 +47,18 @@ func TestCreateMeetingAddressesTheTokenOwner(t *testing.T) {
 	}
 }
 
-func TestCreateMeetingRequestOmitsUnsetOptionalFields(t *testing.T) {
-	b, err := json.Marshal(CreateMeetingRequest{Topic: "Topic", Type: MeetingTypeInstant})
+func TestCreateMeetingSendsOnlyTopicAndType(t *testing.T) {
+	var body map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"id": 123}`))
+	}))
+	defer server.Close()
+
+	client := NewOAuthClient(&oauth2.Token{AccessToken: "token"}, &oauth2.Config{}, "", server.URL, false, nil)
+	_, err := client.CreateMeeting(&User{}, "Topic")
 	require.NoError(t, err)
 
-	var body map[string]any
-	require.NoError(t, json.Unmarshal(b, &body))
-	assert.NotContains(t, body, "tracking_fields")
-
-	settings, ok := body["settings"].(map[string]any)
-	require.True(t, ok, "settings should be present")
-	for _, field := range []string{"registration_type", "audio", "auto_recording", "global_dial_in_countries"} {
-		assert.NotContains(t, settings, field)
-	}
+	assert.Equal(t, map[string]any{"topic": "Topic", "type": float64(MeetingTypeInstant)}, body)
 }
