@@ -19,7 +19,7 @@ import (
 
 const (
 	starterText   = "###### Mattermost Zoom Plugin - Slash Command Help\n"
-	helpText      = `* |/zoom start| - Start a Zoom meeting`
+	helpText      = `* |/zoom| or |/zoom start [topic]| - Start a Zoom meeting in this channel`
 	oAuthHelpText = `* |/zoom connect| - Connect to Zoom
 * |/zoom disconnect| - Disconnect from Zoom`
 	settingHelpText               = `* |/zoom settings| - Update your preferences`
@@ -60,9 +60,9 @@ func (p *Plugin) getCommand() (*model.Command, error) {
 
 	canConnect := !p.configuration.AccountLevelApp
 
-	autoCompleteDesc := "Available commands: start, help, subscription, settings, channel-settings"
+	autoCompleteDesc := "Start a Zoom meeting in this channel, or use: start, help, subscription, settings, channel-settings"
 	if canConnect {
-		autoCompleteDesc = "Available commands: start, connect, disconnect, help, subscription, settings, channel-settings"
+		autoCompleteDesc = "Start a Zoom meeting in this channel, or use: start, connect, disconnect, help, subscription, settings, channel-settings"
 	}
 
 	return &model.Command{
@@ -103,10 +103,6 @@ func (p *Plugin) executeCommand(c *plugin.Context, args *model.CommandArgs) (str
 		return fmt.Sprintf("Command '%s' is not /zoom. Please try again.", command), nil
 	}
 
-	if action == "" {
-		return "Please specify an action for /zoom command.", nil
-	}
-
 	userID := args.UserId
 	user, appErr := p.API.GetUser(userID)
 	if appErr != nil {
@@ -118,11 +114,11 @@ func (p *Plugin) executeCommand(c *plugin.Context, args *model.CommandArgs) (str
 		return p.runConnectCommand(user, args)
 	case actionSubscription:
 		return p.runSubscriptionCommand(args, strings.Fields(args.Command)[2:], user)
-	case actionStart:
+	case "", actionStart:
 		return p.runStartCommand(args, user, topic)
 	case actionDisconnect:
 		return p.runDisconnectCommand(user)
-	case actionHelp, "":
+	case actionHelp:
 		return p.runHelpCommand(user)
 	case settings:
 		return p.runSettingCommand(args, strings.Fields(args.Command)[2:], user)
@@ -571,7 +567,7 @@ func (p *Plugin) getAutocompleteData() *model.AutocompleteData {
 		available = "start, connect, disconnect, help, subscription, settings, channel-settings"
 	}
 
-	zoom := model.NewAutocompleteData("zoom", "[command]", fmt.Sprintf("Available commands: %s", available))
+	zoom := model.NewAutocompleteData("zoom", "[command]", fmt.Sprintf("Start a Zoom meeting in this channel, or use: %s", available))
 	start := model.NewAutocompleteData("start", "[meeting topic]", "Starts a Zoom meeting with a topic (optional)")
 	zoom.AddCommand(start)
 

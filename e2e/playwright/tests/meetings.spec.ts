@@ -60,6 +60,28 @@ test('creates instant meeting with the topic given to /zoom start', {tag: '@zoom
 });
 
 /**
+ * @objective Verify a bare /zoom starts a meeting in the channel it is run in.
+ *
+ * @precondition
+ * The user's Zoom connection is seeded in the KV store with the unique meeting ID preference.
+ */
+test('starts a meeting in the current channel with a bare /zoom', {tag: '@zoom_plugin'}, async ({pw, zoom}) => {
+    // # Run /zoom with no action
+    await zoom.connect();
+    setPMIPreference(zoom.user.id, 'false');
+    const {channelsPage, page} = await openChannel(pw, zoom.user, zoom.team.name);
+    await runSlashCommand(channelsPage, '/zoom');
+
+    // * Verify the meeting is posted to the channel
+    const post = postWithText(page, 'I have started a meeting');
+    await expect(post.getByRole('link', {name: 'JOIN MEETING'})).toBeVisible();
+    const [meeting] = await fakeZoom.meetings();
+    await expect(post.getByRole('link', {name: 'JOIN MEETING'})).toHaveAttribute('href', meeting.join_url);
+    const [stored] = await zoomPosts(zoom.userClient, zoom.channel.id);
+    expect(stored.props).toMatchObject({meeting_id: meeting.id, meeting_status: 'STARTED'});
+});
+
+/**
  * @objective Verify the personal meeting ID preference reuses the PMI instead of creating a meeting.
  *
  * @precondition
